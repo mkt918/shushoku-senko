@@ -905,3 +905,11 @@ details.card-fold > .card { margin: 0 16px 14px; padding: 12px 0 0; }
 @media (max-width: 1180px) { .sc-card, .sc-card.is-wait { grid-template-columns: 180px minmax(0, 1fr); grid-template-areas: "id now" "id exam" "id res" "prev prev" "chk chk" "memo memo"; } }
 
 .p-sub { font-size: 11pt; font-weight: 700; margin: 4mm 0 2mm; }
+
+/* ハローワーク提出（様式9 就職者名簿）。大きさは A4 横の印刷できる幅 */
+.r9 { width: 271.5mm; color: #000; background: #fff; font-family: 'MS Mincho', 'ＭＳ 明朝', 'Yu Mincho', serif; line-height: 1.15; }
+.r9 table { border-collapse: collapse; table-layout: fixed; width: 100%; }
+.r9 td { padding: 0 .4mm; overflow: visible; }
+.r9 thead { display: table-header-group; }
+.r9 tr { page-break-inside: avoid; break-inside: avoid; }
+.r9-paper { padding: 4mm; width: 280mm; background: #fff; }

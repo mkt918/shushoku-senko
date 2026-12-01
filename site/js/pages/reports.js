@@ -147,7 +147,7 @@ const Reports = {
   render(view) {
     const st = this.state;
     if (st.month == null) st.month = this.defaultMonth();
-    const tabs = [['form13', 'ハローワーク様式13'], ['list', '内定・受験一覧'], ['roster', '就職者名簿'], ['stat', '統計調査'], ['board', '教育委員会 内定状況']];
+    const tabs = [['form13', 'ハローワーク様式13'], ['hw', 'ハローワーク提出（2月末）'], ['list', '内定・受験一覧'], ['roster', '就職者名簿'], ['stat', '統計調査'], ['board', '教育委員会 内定状況']];
     view.innerHTML = `
       <div class="page-head"><div><h1>報告・統計</h1>
       <p class="lead">選考会議の確定と「応募・受験」の合否から自動で集計します。Excel への転記は不要です。</p></div></div>
@@ -225,6 +225,40 @@ const Reports = {
           line('①就職希望者数', '', 'want'), line('', 'うち障害者数', 'wantDis'), line('', 'うち県内', 'wantIn'), line('', 'うち県外', 'wantOut'),
           line('②就職決定者数', '', 'dec'), line('', 'うち障害者数', 'decDis'), line('', '県内・管内', 'decKannai'), line('', '県内・管外', 'decKangai'), line('', '県外', 'decOut')],
       }]);
+    });
+  },
+
+  /* ---------- ハローワーク提出（2月末）：様式9 就職者名簿 ---------- */
+  draw_hw(el) {
+    const st = this.state, data = Roster9.collect(), month = `令和${reiwa(Store.data.year) + 1}年2月`;
+    const lack = data.rows.map(r => [r, Roster9.missing(r)]).filter(x => x[1].length);
+    el.innerHTML = `
+      <div class="toolbar"><button class="btn btn-primary" id="hwPrint">印刷</button><button class="btn" id="hwXlsx">Excel に出力（様式の体裁）</button>
+        <span class="count">就職者 ${data.rows.length} 人</span></div>
+      <p class="help">様式9「就職者名簿」（${month}末までに内定した、学校斡旋の就職者）。番号順です。上の表は学科ごとの<b>卒業予定者数</b>（生徒の名簿の全員）です。所在地は、就業場所が住所のときは就業場所、そうでなければ事業所の所在地です。</p>
+      ${Store.data.settings.homePref ? '' : '<div class="notice notice-warn">本校の都道府県が未設定のため、県内の就業先の都道府県名が空欄になります。<a href="#/settings">設定</a>で入力してください。</div>'}
+      ${data.grads.length > 8 ? '<div class="notice notice-warn">様式の学科の欄は8つまでです。9つ目以降の学科は、上の表に出ません。</div>' : ''}
+      ${data.others ? `<div class="notice notice-info">学校斡旋以外（自己開拓・公務員など）で就職が決まった生徒 ${data.others} 人は、この名簿に入れていません。必要なときは Excel に書き足してください。</div>` : ''}
+      ${data.later ? `<div class="notice notice-info">${month}末より後に内定した生徒 ${data.later} 人は、入れていません。</div>` : ''}
+      ${lack.length ? `<div class="notice notice-warn"><b>空欄がある生徒が ${lack.length} 人います。</b>生徒・求人票で入力してください。<br>${lack.slice(0, 8).map(([r, m]) => `${esc(r.no3)}：${m.join('・')}`).join('<br>')}${lack.length > 8 ? '<br>…' : ''}</div>` : ''}
+      ${data.rows.length ? `<details class="card" id="hwEdit" ${st.hwOpen ? 'open' : ''}><summary>紹介経路・備考を直す（はじめは「学校」）</summary>
+        <div class="table-wrap"><table class="tbl tbl-compact"><thead><tr><th>番号</th><th>氏名</th><th>就業先事業所名</th><th>紹介経路</th><th>備考</th></tr></thead>
+        <tbody>${data.rows.map(r => `<tr data-id="${esc(r.id)}"><td class="c">${esc(r.no3)}</td><td>${esc(r.name)}</td><td>${esc(r.company)}</td>
+          <td><select data-hw="route">${['学校', '安定所'].map(v => `<option ${v === r.route ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
+          <td><input type="text" data-hw="note" value="${esc(r.note)}"></td></tr>`).join('')}</tbody></table></div></details>` : ''}
+      <div class="card f13-wrap"><div class="r9-paper">${Roster9.html(data)}</div></div>`;
+    $('#hwPrint', el).addEventListener('click', () => Roster9.print(Roster9.collect()));
+    $('#hwXlsx', el).addEventListener('click', () => Roster9.download(Roster9.collect()));
+    const box = $('#hwEdit', el);
+    if (!box) return;
+    box.addEventListener('toggle', () => { st.hwOpen = box.open; });
+    box.addEventListener('change', e => {
+      const key = e.target.dataset.hw;
+      if (!key) return;
+      const s = Store.data.students.find(x => String(x.id) === e.target.closest('tr').dataset.id);
+      s.hw = Object.assign({}, s.hw, { [key]: e.target.value.trim() });
+      Store.changed();
+      UI.refresh();
     });
   },
 
