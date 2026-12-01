@@ -95,8 +95,10 @@ const Outcomes = {
       return { s, d: this.of(s), dept: dp ? dp.name : '（学科不明）', gender: s.gender === '男' || s.gender === '女' ? s.gender : '' };
     });
   },
+  /** 進路先が「決定」している生徒（年度末の資料と、実績に残す数字は、この人たちだけを数える） */
+  decided() { return this.list().filter(x => x.d.type && x.d.status === '決定'); },
   /** 1人が「決定」している進路先を持つか */
-  hasData() { return this.list().some(x => x.d.type && x.d.status === '決定'); },
+  hasData() { return this.decided().length > 0; },
 
   /* ---------- まとめの集計（表1・表3・表6） ---------- */
   KEYS: ['jobSchool', 'jobOther', 'jobPublic', 'univ', 'junior', 'senshu', 'college', 'nurse', 'eduOther', 'other'],
@@ -252,7 +254,7 @@ Object.assign(History, {
     const H = clone(Store.data.history), FY = Store.data.year;
     if (Outcomes.hasData()) {
       for (const k of ['work', 'senshu', 'univ']) H[k] = this.merged(k).sort((a, b) => a.ord - b.ord).map((r, i) => { const { isNew, ...x } = r; x.ord = i; return x; });
-      H.summary[FY] = Outcomes.summaryNumbers();
+      H.summary[FY] = Outcomes.summaryNumbers(Outcomes.decided());
     }
     H.jobs[FY] = this.jobsTrend(1)[0].v;
     return H;

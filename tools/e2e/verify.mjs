@@ -38,7 +38,30 @@ await run('行と見出しをキーボードで', `
   await E2E.open('students'); await E2E.wait(80); const th2 = $$('#view thead th[tabindex]')[1]; const first = $('#view tbody tr').textContent.slice(0, 12); th2.focus(); th2.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await E2E.wait(80); th2; r.並べ替え = [first, $('#view tbody tr').textContent.slice(0, 12)];
   return r;
 `);
-await run('宛名の見本', `E2E.load(3); await E2E.open('docset', 3); return $('#view').textContent.match(/.{0,10}サンプル市.{0,6}/)[0];`);
+await run('まとめ：年度末版は決定した生徒だけ／簡易版は活動中を内数', `
+  E2E.load(40); await E2E.open('yearend', 0);
+  const dec = Outcomes.decided().length, all = Outcomes.summary().total;
+  const last = t => { const c = $$('tbody tr', t).pop().cells; return c[c.length - 1].textContent.normalize('NFKC'); };
+  const read = simple => { const d = document.createElement('div'); d.innerHTML = YE.matomeHtml({ simple }); const t = $$('table', d); return { 表1: last(t[0]), 表2: last(t[t.findIndex(x => /種 別/.test(x.textContent))]) }; };
+  const H = History.committed().summary[Store.data.year];
+  return { 決定: dec, 全員: all, 年度末版: read(false), 簡易版: read(true), 次年度に残す合計: Object.values(H).reduce((a, b) => a + b, 0) };
+`);
+await run('様式9：見出しは1ページ目だけ、20人＋30人ずつ', `
+  E2E.load(40); await E2E.open('reports', 1); const d = document.createElement('div'); d.innerHTML = Roster9.html(Roster9.collect());
+  return { thead: $$('thead', d).length, 改ページ: $$('.r9-next', d).map(t => t.rows[0].cells[0].textContent) };
+`);
+await b.send('Emulation.setEmulatedMedia', { media: 'print' });
+await run('様式9：長い名前でも、印刷の行が伸びず欄からはみ出さない（どちらも 0）', `
+  E2E.load(40);
+  Store.data.students.forEach((s, i) => { if (i % 3 === 0) s.name = '架空の苗字の長い生徒　とても長い名前の人物' + i; });
+  Store.data.jobs.forEach((j, i) => { if (i % 2 === 0) { j.company = '社会福祉法人架空福祉会　特別養護老人ホームとても長い名称の施設' + i; j.workplace = '愛知県〇〇郡〇〇町大字架空字長い地名の沢一丁目2番地の3　架空ビル4階'; } });
+  await E2E.open('reports', 1); $$('#view button').find(x => /印刷/.test(x.textContent)).click(); await E2E.wait(300); document.body.classList.add('printing');
+  const tall = $$('#printRoot .r9 tr').filter(tr => tr.getBoundingClientRect().height > parseFloat(tr.style.height) * 96 / 25.4 + 1).length;
+  const over = $$('#printRoot .r9 td').filter(td => { if (!td.textContent) return false; const c = td.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(td); const r = g.getBoundingClientRect(); return r.left < c.left - 1.5 || r.right > c.right + 1.5; }).length;
+  document.body.classList.remove('printing'); return { 伸びた行: tall, はみ出し: over };
+`);
+await b.send('Emulation.setEmulatedMedia', { media: '' });
+await run('宛名の見本',`E2E.load(3); await E2E.open('docset', 3); return $('#view').textContent.match(/.{0,10}サンプル市.{0,6}/)[0];`);
 await run('ダイアログ：入力中に戻る→確認が出る', `
   E2E.load(8); await E2E.open('students'); await E2E.open('jobs'); Jobs.edit('j0'); await E2E.wait(60); $('#modalRoot [data-k="company"]').value = '書き換え'; history.back(); await E2E.wait(300);
   const r = { hash: location.hash, dialogs: $$('#modalRoot h2').map(x => x.textContent) }; await E2E.closeModals(); return r;

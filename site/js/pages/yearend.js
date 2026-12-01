@@ -49,7 +49,7 @@ const YearendPage = {
       <label class="inline">現在日 <input type="date" id="yeAsOf" value="${esc(ye.asOf || todayISO())}"></label><span class="grow"></span>
       <button class="btn btn-primary" id="yePrint">印刷</button></div>
       ${un ? `<div class="notice notice-warn">進路が未入力の生徒が ${un} 人います（集計に入っていません）。［進路決定］で入力してください。</div>` : ''}
-      ${(n => !st.simple && n ? `<div class="notice notice-warn">活動中の生徒が ${n} 人います。表1・2・5の人数には入りますが、表3の職種内訳と、6〜8の一覧には入りません。</div>` : '')(Outcomes.list().filter(x => x.d.type && x.d.status === '活動中').length)}
+      ${(n => !st.simple && n ? `<div class="notice notice-warn">活動中の生徒が ${n} 人います。年度末版は、進路先が「決定」した生徒だけを数えるので、この人数はどの表にも入りません。人数に入れて出すときは、簡易版を使ってください。</div>` : '')(Outcomes.list().filter(x => x.d.type && x.d.status === '活動中').length)}
       ${st.simple ? `<div class="field wide" style="margin-bottom:10px"><label class="label">今年度の特徴（簡易版に載せる文章）</label><textarea id="yeNotes" rows="5" placeholder="例：・進路希望は就職43％、進学56％で…">${esc(ye.notes || '')}</textarea></div>` : ''}
       <div class="card mt-screen">${YE.matomeHtml({ simple: st.simple })}</div>`;
     $$('[data-m]', el).forEach(b => b.addEventListener('click', () => { st.simple = b.dataset.m === '1'; UI.refresh(); }));

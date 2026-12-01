@@ -907,12 +907,13 @@ details.card-fold > .card { margin: 0 16px 14px; padding: 12px 0 0; }
 .p-sub { font-size: 11pt; font-weight: 700; margin: 4mm 0 2mm; }
 
 /* ハローワーク提出（様式9 就職者名簿）。大きさは A4 横の印刷できる幅 */
-.r9 { width: 271.5mm; color: #000; background: #fff; font-family: 'MS Mincho', 'ＭＳ 明朝', 'Yu Mincho', serif; line-height: 1.15; }
+.r9 { width: 264.8mm; color: #000; background: #fff; font-family: 'MS Mincho', 'ＭＳ 明朝', 'Yu Mincho', serif; line-height: 1.15; }
 .r9 table { border-collapse: collapse; table-layout: fixed; width: 100%; }
 .r9 td { padding: 0 .4mm; overflow: visible; }
-.r9 thead { display: table-header-group; }
 .r9 tr { page-break-inside: avoid; break-inside: avoid; }
-.r9-paper { padding: 4mm; width: 280mm; background: #fff; }
+.r9 .r9-next { break-before: page; page-break-before: always; }
+@media screen { .r9 .r9-next { margin-top: -.5pt; } }   /* 画面では、分けた表の境目の線を重ねる */
+.r9-paper { padding: 4mm; width: 273mm; background: #fff; }
 
 /* ---------- 崩れの対策（2026-12-01 の点検） ---------- */
 /* 選考会議：長い氏名が隣の欄に重ならないようにする。受験先の列を狭くしすぎない */

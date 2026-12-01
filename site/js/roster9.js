@@ -10,7 +10,11 @@ const Roster9 = {
   FIRST: 8, COLS: 60,   // H 列から60列
   MIN_ROWS: 106,        // 様式の整理番号の行数（これより多いときは増やす）
   SCALE: 0.79,          // 様式の印刷倍率
-  WIDTH_MM: 272,        // A4 横の印刷できる幅（左15mm・右10mm）
+  // ブラウザの印刷は、元の様式を Excel で印刷して測った寸法に合わせる（行は指定より低く、表の幅は 264.8mm になる）
+  WIDTH_MM: 264.8,
+  ROW_SCALE: 0.906,
+  PAGE1_ROWS: 20,       // 1ページ目に入る人数
+  PAGE_ROWS: 30,        // 2ページ目からの人数
 
   asOf() { return Reports.months().find(x => x.m === 2).asOf; },
   title() { return `様式9_就職者名簿_R${reiwa(Store.data.year) + 1}年2月末`; },
@@ -148,7 +152,7 @@ const Roster9 = {
   html(data) {
     const L = this.layout(data);
     const border = { m: '1.4pt solid #000', t: '.5pt solid #000', h: '.5pt dotted #000', d: '2.25pt double #000' };
-    const mm = pt => pt * this.SCALE * 0.3528;
+    const mm = pt => pt * this.SCALE * this.ROW_SCALE * 0.3528;
     const start = new Map(), covered = new Set();
     for (const c of L.cells) {
       start.set(c.r1 + ',' + c.c1, c);
@@ -161,16 +165,21 @@ const Roster9 = {
       if (c.shrink && shown) {
         const em = [...shown].reduce((t, ch) => t + (ch.charCodeAt(0) < 256 ? 0.55 : 1), 0), w = span * this.WIDTH_MM / this.COLS - 1;
         // 1行で小さくなりすぎる（長い氏名など）か、折り返しの欄は、2行にする
-        two = em * size * 0.3528 > w && (c.wrap || w / (em * 0.3528) < 5.5);
-        size = Math.max(4.5, Math.min(size, w * (two ? 1.9 : 1) / (em * 0.3528)));
+        // MS 明朝は、小さい大きさだと1字の幅が指定より最大15%ほど広く組まれるので、その分を見込む
+        const need = em * 0.3528 * 1.15;
+        two = need * size > w && (c.wrap || w / need < 5.5);
+        size = Math.max(4.5, Math.min(size, w * (two ? 1.8 : 1) / need));
+        // 2行にする欄は、行の高さに収める（行が伸びると、ページがずれる）
+        if (two) size = Math.min(size, (mm(L.heights[c.r1]) - 0.4) / (2 * 1.15 * 0.3528));
       }
-      if (shown.includes('\n')) {   // 2行の見出しは、1行が欄に収まる大きさにする（3〜4行に割れないように）
-        const longest = Math.max(...shown.split('\n').map(t => t.length));
-        size = Math.min(size, (span * this.WIDTH_MM / this.COLS - 1.9) / (longest * 0.3528));
+      if (c.r1 === 9 || c.r1 === 10) {   // 列の見出しは、1行が欄に収まる大きさにする（隣とくっついたり、割れたりしないように）
+        const longest = Math.max(1, ...shown.split('\n').map(t => t.length));
+        size = Math.min(size, (span * this.WIDTH_MM / this.COLS - 1.2) / (longest * 0.3528 * 1.15));
       }
       const sides = ['left', 'right', 'top', 'bottom'].map((s, i) => border[c.b[i]] ? `border-${s}:${border[c.b[i]]};` : '').join('');
       const align = c.h === 'distributed' ? 'text-align:justify;text-align-last:justify;padding-left:1mm;padding-right:1mm;' : `text-align:${c.h};`;
-      const ws = c.wrap || two ? 'white-space:pre-line;overflow-wrap:anywhere;' : 'white-space:nowrap;';
+      // 2行の見出しは、指定した改行だけで折る（小さい文字は指定より広く組まれることがあり、自動で折り返すと4行になる）
+      const ws = shown.includes('\n') ? 'white-space:pre;padding:0;' : c.wrap || two ? 'white-space:pre-line;overflow-wrap:anywhere;' : 'white-space:nowrap;';
       const va = { center: 'middle', top: 'top', bottom: 'bottom' }[c.va];
       return `<td colspan="${span}" rowspan="${c.r2 - c.r1 + 1}" style="${sides}${align}${ws}vertical-align:${va};font-size:${size.toFixed(2)}pt;${c.font === 'ＭＳ ゴシック' ? "font-family:'MS Gothic','ＭＳ ゴシック',monospace;" : ''}">${esc(shown)}</td>`;
     };
@@ -186,8 +195,13 @@ const Roster9 = {
     };
     const rows = (a, b) => { let s = ''; for (let r = a; r <= b; r++) s += row(r); return s; };
     const cg = `<colgroup>${`<col style="width:${(100 / this.COLS).toFixed(4)}%">`.repeat(this.COLS)}</colgroup>`;
-    return `<div class="r9"><table>${cg}<tbody>${rows(1, 8)}</tbody></table>
-      <table>${cg}<thead>${rows(9, 10)}</thead><tbody>${rows(11, L.last)}</tbody></table></div>`;
+    const table = (a, b, cls = '') => `<table${cls}>${cg}<tbody>${rows(a, b)}</tbody></table>`;
+    // 列の見出し（9・10行目）は、様式どおり1ページ目だけ（thead にすると、印刷で各ページに繰り返される）。
+    // 2ページ目からは、様式と同じ人数ごとに表を分けて、改ページする
+    let end = 10 + this.PAGE1_ROWS;
+    let out = table(1, 8) + table(9, Math.min(end, L.last));
+    for (; end < L.last; end += this.PAGE_ROWS) out += table(end + 1, Math.min(end + this.PAGE_ROWS, L.last), ' class="r9-next"');
+    return `<div class="r9">${out}</div>`;
   },
   print(data) {
     Print.open({
@@ -226,12 +240,19 @@ const Roster9 = {
       (grid[r] = grid[r] || {})[k] = xml;
     };
     const merges = [];
+    // Excel の折り返しは縮小と併用できないので、2行に収まらない長い会社名は、文字を小さくする（行の高さは様式のまま）
+    const fit = c => {
+      if (!c.wrap || c.r1 < 11 || typeof c.v !== 'string') return c;
+      const em = [...c.v].reduce((t, ch) => t + (ch.charCodeAt(0) < 256 ? 0.55 : 1), 0), w = (c.c2 - c.c1 + 1) * this.WIDTH_MM / this.COLS - 1;
+      const max = Math.floor(2 * w * 0.9 / (em * this.SCALE * 0.3528) * 2) / 2;
+      return em && max < c.sz ? Object.assign({}, c, { sz: Math.max(5, max) }) : c;
+    };
     for (const c of L.cells) {
       if (c.r1 !== c.r2 || c.c1 !== c.c2) merges.push(`${this.colName(c.c1)}${c.r1}:${this.colName(c.c2)}${c.r2}`);
       for (let r = c.r1; r <= c.r2; r++) for (let k = c.c1; k <= c.c2; k++) {
         const b = (k === c.c1 ? c.b[0] : '-') + (k === c.c2 ? c.b[1] : '-') + (r === c.r1 ? c.b[2] : '-') + (r === c.r2 ? c.b[3] : '-');
         const head = r === c.r1 && k === c.c1;
-        put(r, k, style(c, b), head ? c.v : '', head ? c.f : '');
+        put(r, k, style(fit(c), b), head ? c.v : '', head ? c.f : '');
       }
     }
 

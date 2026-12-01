@@ -4,7 +4,7 @@
    ============================================================ */
 
 const APP = {
-  version: '0.6.2',
+  version: '0.6.3',
   schema: 1,
   storageKey: 'shushoku-senko:autosave',
 };

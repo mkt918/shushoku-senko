@@ -69,13 +69,16 @@ const YE = {
   fwd(iso) { const d = parseISO(iso); return d ? `${fmtWareki(iso)}現在` : ''; },
   matomeHtml(o = {}) {
     const FY = Store.data.year, st = Store.data.settings, sc = st.school, ye = st.yearend;
-    const sm = Outcomes.summary(), prev = Store.data.history.summary[FY - 1];
+    const prev = Store.data.history.summary[FY - 1];
     const act = o.simple;
+    // 年度末版は、どの表も「決定」した生徒だけを数える。簡易版は活動中も人数に入れ、( )に内数を出す
+    const counted = act ? Outcomes.list() : Outcomes.decided();
+    const sm = Outcomes.summary(counted);
     const fmt = (n, a) => (n || !this.zero() ? zen(String(n)) : '') + (act && a ? `(${zen(String(a))})` : '');
     const asOf = ye.asOf || todayISO();
     const depts = [...new Map(st.departments.map(d => [d.name, d])).keys()];
     // 表1・昨年度
-    const nums = Outcomes.summaryNumbers();
+    const nums = Outcomes.summaryNumbers(counted);
     const actN = { jobSchool: sm.active.jobSchool, jobOther: sm.active.jobOther, jobPublic: sm.active.jobPublic, univ: sm.active.univ, junior: sm.active.junior, senshu: sm.active.senshu, college: sm.active.college + sm.active.nurse, eduOther: sm.active.eduOther, other: sm.active.other };
     const t1 = (n, a, label) => {
       const job = n.jobSchool + n.jobOther + n.jobPublic, edu = n.univ + n.junior + n.senshu + n.college + n.eduOther, tot = job + edu + n.other;
@@ -93,7 +96,7 @@ const YE = {
       ${rows3.map(([a, b, ks]) => { const tot = ks.reduce((t, k) => t + sm.all[k], 0); const ac = ks.reduce((t, k) => t + sm.active[k], 0); return `<tr><td class="l">${a}</td><td class="l">${b}</td>${depts.map(d => `<td>${fmt(dv(d, '男', ks), 0)}</td><td>${fmt(dv(d, '女', ks), 0)}</td>`).join('')}<td>${fmt(tot, ac)}</td></tr>`; }).join('')}
       <tr class="mt-sum"><td class="l" colspan="2">合 計</td>${depts.map(d => `<td>${fmt(OC_KEYS.reduce((t, k) => t + dv(d, '男', [k]), 0), 0)}</td><td>${fmt(OC_KEYS.reduce((t, k) => t + dv(d, '女', [k]), 0), 0)}</td>`).join('')}<td>${fmt(sm.total, sm.activeTotal)}</td></tr></tbody></table>`;
     // 表4 職種内訳
-    const jobs = Outcomes.list().filter(x => x.d.type === '就職' && x.d.status === '決定');
+    const jobs = Outcomes.decided().filter(x => x.d.type === '就職');
     const occCnt = (letter, d, g) => jobs.filter(x => (x.d.occ || '') === letter && (d ? x.dept === d : true) && (g ? x.gender === g : true)).length;
     const occKeys = [...OC.OCC_FIXED, ...Object.keys(OC.OCC_SHORT).filter(k => !OC.OCC_FIXED.includes(k) && jobs.some(x => x.d.occ === k))];
     const noOcc = jobs.filter(x => !x.d.occ).length;
@@ -112,7 +115,7 @@ const YE = {
       ${lv.map(([l, ks]) => `<tr><td class="l">${l}</td>${exams.map(([e]) => `<td>${this.num(ec(ks, e))}</td>`).join('')}<td>${this.num(ks.reduce((t, k) => t + sm.all[k], 0))}</td></tr>`).join('')}
       <tr class="mt-sum"><td class="l">合計</td>${exams.map(([e]) => `<td>${this.num(lv.reduce((t, [, ks]) => t + ec(ks, e), 0))}</td>`).join('')}<td>${this.num(lv.reduce((t, [, ks]) => t + ks.reduce((u, k) => u + sm.all[k], 0), 0))}</td></tr></tbody></table>`;
     // 就職先・進学先
-    const list = Outcomes.list().filter(x => x.d.type && x.d.status === '決定');
+    const list = Outcomes.decided();
     const byInd = new Map();
     list.filter(x => x.d.type === '就職' && x.d.jobKind === '学校斡旋' && x.d.company).forEach(x => { const k = x.d.ind || ''; const m = byInd.get(k) || new Map(); m.set(x.d.company, (m.get(x.d.company) || 0) + 1); byInd.set(k, m); });
     const workList = [...byInd.entries()].sort((a, b) => (a[0] || '~').localeCompare(b[0] || '~')).map(([k, m]) => `<p class="mt-grp"><b>【${esc(OC.IND_NAMES[k] || '業種未設定')}】</b><br>${esc([...m.entries()].sort((a, b) => b[1] - a[1] || History.collate(a[0], b[0])).map(([n]) => n).join('、'))}</p>`).join('');
