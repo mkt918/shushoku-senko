@@ -47,7 +47,7 @@ def check_site():
     for dp, _, fs in os.walk(os.path.join(site, 'js')):
         for f in fs:
             t = open(os.path.join(dp, f), encoding='utf-8').read()
-            if re.search(r'''(fetch|XMLHttpRequest|WebSocket)\s*\(|https?://(?!www\.w3\.org)''', t):
+            if re.search(r'''(fetch|XMLHttpRequest|WebSocket)\s*\(|https?://(?!www\.w3\.org|schemas\.openxmlformats\.org)''', t):
                 print('注意：外部通信らしき記述があります →', f)
 
 
