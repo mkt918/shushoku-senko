@@ -102,7 +102,7 @@ const Outcomes = {
   KEYS: ['jobSchool', 'jobOther', 'jobPublic', 'univ', 'junior', 'senshu', 'college', 'nurse', 'eduOther', 'other'],
   keyOf(d) {
     if (d.type === '就職') return { 学校斡旋: 'jobSchool', 斡旋外: 'jobOther', 公務: 'jobPublic' }[d.jobKind] || 'jobSchool';
-    if (d.type === '進学') return d.level || 'eduOther';
+    if (d.type === '進学') return this.KEYS.includes(d.level) ? d.level : 'eduOther';
     if (d.type === 'その他') return 'other';
     return null;
   },

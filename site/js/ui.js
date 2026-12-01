@@ -48,6 +48,21 @@ const UI = {
 
   refresh() { if (this.current && this.current.ready !== false) this.route(true); },
 
+  /** 押して開く行と、押して並べ替える見出しは、キーボード（Tab で選んで Enter）でも押せるようにする */
+  rowKeys(view) {
+    const mark = () => $$('tbody tr:not([data-kb]), thead th:not([data-kb])', view).forEach(el => {
+      el.dataset.kb = '';
+      if (getComputedStyle(el).cursor === 'pointer') el.tabIndex = 0;
+    });
+    new MutationObserver(mark).observe(view, { childList: true, subtree: true });
+    view.addEventListener('keydown', e => {
+      const t = e.target;
+      if (e.key !== 'Enter' || e.isComposing || (t.tagName !== 'TR' && t.tagName !== 'TH')) return;
+      e.preventDefault();
+      (t.tagName === 'TR' && t.querySelector('td') || t).click();
+    });
+  },
+
   renderNav() {
     let html = '';
     let group = null;

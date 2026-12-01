@@ -44,7 +44,11 @@ function main() {
     warned = Date.now();
     UI.toast('別のタブでもこのツールが開かれ、データが変更されました。同時に編集すると、後から保存した方だけが残ります。どちらか1つのタブで作業してください。', 'warn');
   });
-  window.addEventListener('hashchange', () => UI.route());
+  window.addEventListener('hashchange', () => {
+    $$('#modalRoot [data-close]').reverse().forEach(b => b.click());   // 開いたままのダイアログを、別の画面に残さない
+    UI.route();
+  });
+  UI.rowKeys($('#view'));
 
   if (Share.viewer) Share.boot(); else UI.route();   // 閲覧専用は、共有データを読み込んでから画面を出す
   if (r.restored && Store.dirty) {

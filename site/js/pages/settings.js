@@ -284,6 +284,7 @@ const Settings = {
     });
     $('#authLock', view).addEventListener('click', () => { Auth.lock(); location.reload(); });
     $('#clearCache', view).addEventListener('click', async () => {
+      if (Store.readOnly) return;
       if (!await UI.confirm('このブラウザに残っている一時保存を消します。\n（保存済みのファイルは消えません）\n共用PCで作業を終えるときに使ってください。', { ok: '消す', danger: true })) return;
       localStorage.removeItem(APP.storageKey);
       Store.crypt = null;
@@ -300,6 +301,7 @@ const Settings = {
 };
 
 Settings.nextYear = async function () {
+  if (Store.readOnly) return;
   const d = Store.data;
   const body = document.createElement('div');
   body.innerHTML = `<p>${nendoLabel(d.year)} → <b>${nendoLabel(d.year + 1)}</b> のデータを作ります。</p>

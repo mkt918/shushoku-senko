@@ -183,7 +183,7 @@ const Docs = {
   sampleGroup() {
     const mk = (name, no3, gender, date) => ({ s: Object.assign(blankStudent(no3), { name, gender }), a: { visitDate: date, visitTime: '9:00～' } });
     return {
-      job: { id: 'sample', company: 'サンプル株式会社　本社工場', jobTitle: '製造スタッフ', jobNumber: '00000-12345', address: '〇〇県サンプル市サンプル町1-2', zip: '480-0001', dept: '総務課', contact: '' },
+      job: { id: 'sample', company: 'サンプル株式会社　本社工場', jobTitle: '製造スタッフ', jobNumber: '00000-12345', address: '〇〇県サンプル市サンプル町1-2', zip: '000-0000', dept: '総務課', contact: '' },
       apps: [mk('サンプル 一郎', '3101', '男', '2026-08-24'), mk('サンプル 花子', '3305', '女', '2026-08-24')],
     };
   },
@@ -238,7 +238,7 @@ const Docs = {
       <div style="position:absolute;top:46.9mm;left:${X}mm;width:${W - 8.7}mm;text-align:right;white-space:nowrap;font-size:${this.fitSize(to, 13.2, W - 8.7)}pt;line-height:1">${esc(to)}</div>
       ${at(47.4, 93.8, 10.3, '様')}
       ${at(56.1, 47.5, 13.2, '(')}${at(56.1, 68.8, 13.2, ')')}
-      ${g.job.tel ? `<div style="position:absolute;top:57mm;left:49.2mm;width:19.5mm;text-align:center;font-size:8pt;line-height:1">${esc(g.job.tel)}</div>` : ''}
+      ${g.job.tel ? `<div style="position:absolute;top:57mm;left:49.2mm;width:19.5mm;text-align:center;white-space:nowrap;font-size:${this.fitSize(g.job.tel, 8, 15.5)}pt;line-height:1">${esc(g.job.tel)}</div>` : ''}
       ${line(62.5)}
       ${at(64.3, X, 10.3, sc.zip ? '〒' + esc(sc.zip) : '&nbsp;')}
       ${wrap(71.2, X, W, 19, 10.3, esc(Derive.withPref(sc.address, sc.zip)))}

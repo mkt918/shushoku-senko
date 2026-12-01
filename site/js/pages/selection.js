@@ -256,7 +256,7 @@ const Selection = {
       else if (t.type === 'checkbox') this.confirm(t.dataset.sid, Number(t.dataset.pref), t.checked);
     });
     tbl.addEventListener('keydown', e => {
-      if (e.key === 'Enter' && e.target.classList.contains('slot-no')) { e.preventDefault(); e.target.blur(); }
+      if (e.key === 'Enter' && !e.isComposing && e.target.classList.contains('slot-no')) { e.preventDefault(); e.target.blur(); }
     });
     tbl.addEventListener('click', e => {
       const stu = e.target.closest('[data-stu]');

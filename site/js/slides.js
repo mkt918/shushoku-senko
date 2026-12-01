@@ -299,12 +299,14 @@ const Slides = {
         const k = p.items.length, w = (r.w - 0.25 * (k - 1)) / k;
         p.items.forEach((it, i) => {
           const x = r.x + i * (w + 0.25), c = hx(it.c);
+          const top = p.cardTop === false ? 0.45 : r.h < 1.8 ? 0.45 : 0.55;
+          const vh = Math.min(0.9, r.h - top - (it.sub ? 0.36 : 0.05));
           sl.addShape('rect', { x, y: r.y, w, h: r.h, fill: { color: hx(it.soft) }, line: { color: hx(it.soft) } });
           if (p.cardTop !== false) sl.addShape('rect', { x, y: r.y, w, h: 0.08, fill: { color: c }, line: { color: c } });
           txt(sl, it.label, { x: x + 0.12, y: r.y + 0.12, w: w - 0.24, h: 0.4 }, { fontSize: p.cardTop === false ? 14 : 16, bold: true, color: p.cardTop === false ? 'FFFFFF' : c });
-          const vs = String(it.value.toLocaleString('ja-JP')), big = Math.max(20, Math.min(is43 ? 34 : 44, Math.floor((w - 0.3) * 72 / (vs.length * 0.6 + 1.2))));
-          txt(sl, [{ text: vs, options: { fontSize: big, bold: true, color: c } }, { text: it.unit, options: { fontSize: 16, color: c } }], { x: x + 0.12, y: r.y + (p.cardTop === false ? 0.45 : 0.55), w: w - 0.24, h: 0.9 }, { valign: 'middle' });
-          if (it.sub) txt(sl, it.sub, { x: x + 0.12, y: r.y + (p.cardTop === false ? 1.3 : 1.45), w: w - 0.24, h: Math.max(0.3, r.h - 1.5) }, { fontSize: 12, color: p.cardTop === false ? 'C9D3DC' : '4A4E55' });
+          const vs = String(it.value.toLocaleString('ja-JP')), big = Math.max(20, Math.min(is43 ? 34 : 44, Math.floor(vh * 72 / 1.2), Math.floor((w - 0.3) * 72 / (vs.length * 0.6 + 1.2))));
+          txt(sl, [{ text: vs, options: { fontSize: big, bold: true, color: c } }, { text: it.unit, options: { fontSize: 16, color: c } }], { x: x + 0.12, y: r.y + top, w: w - 0.24, h: vh }, { valign: 'middle', margin: 0 });
+          if (it.sub) txt(sl, it.sub, { x: x + 0.12, y: r.y + top + vh, w: w - 0.24, h: Math.max(0.3, r.h - top - vh - 0.03) }, { fontSize: 12, color: p.cardTop === false ? 'C9D3DC' : '4A4E55', margin: 0 });
         });
       } else if (p.t === 'donut') {
         sl.addChart(pg.charts.DOUGHNUT, [{ name: '人数', labels: p.items.map(x => `${x.l} ${x.v}人`), values: p.items.map(x => x.v) }],

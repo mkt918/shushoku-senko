@@ -239,6 +239,7 @@ const Reports = {
       ${Store.data.settings.homePref ? '' : '<div class="notice notice-warn">本校の都道府県が未設定のため、県内の就業先の都道府県名が空欄になります。<a href="#/settings">設定</a>で入力してください。</div>'}
       ${data.grads.length > 8 ? '<div class="notice notice-warn">様式の学科の欄は8つまでです。9つ目以降の学科は、上の表に出ません。</div>' : ''}
       ${data.others ? `<div class="notice notice-info">学校斡旋以外（自己開拓・公務員など）で就職が決まった生徒 ${data.others} 人は、この名簿に入れていません。必要なときは Excel に書き足してください。</div>` : ''}
+      ${data.unknown ? `<div class="notice notice-warn">性別か学科が分からない生徒が ${data.unknown} 人います。上の表の卒業予定者数に入っていません。［生徒・成績］で直してください。</div>` : ''}
       ${data.later ? `<div class="notice notice-info">${month}末より後に内定した生徒 ${data.later} 人は、入れていません。</div>` : ''}
       ${lack.length ? `<div class="notice notice-warn"><b>空欄がある生徒が ${lack.length} 人います。</b>生徒・求人票で入力してください。<br>${lack.slice(0, 8).map(([r, m]) => `${esc(r.no3)}：${m.join('・')}`).join('<br>')}${lack.length > 8 ? '<br>…' : ''}</div>` : ''}
       ${data.rows.length ? `<details class="card" id="hwEdit" ${st.hwOpen ? 'open' : ''}><summary>紹介経路・備考を直す（はじめは「学校」）</summary>
@@ -354,9 +355,9 @@ const Reports = {
     $('[data-act="print"]', el).addEventListener('click', () => Print.open({
       title: fullTitle, orientation: 'landscape',
       html: `<div class="p-page"><p class="p-title">${esc(fullTitle)}</p><p class="p-meta"><span>${esc(Store.data.settings.school.name)}</span><span>${todayISO()} 現在</span></p>
+        ${note ? `<p class="p-note">${esc(note)}</p>` : ''}
         <table class="p-table"><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
-        <tbody>${body.map((r, i) => `<tr class="${shade[i] ? 'p-shade' : ''}">${r.map(v => `<td class="${this.cellCls(v)}">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>
-        ${note ? `<p class="p-note">${esc(note)}</p>` : ''}</div>`,
+        <tbody>${body.map((r, i) => `<tr class="${shade[i] ? 'p-shade' : ''}">${r.map(v => `<td class="${this.cellCls(v)}">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
     }));
     $('[data-act="xlsx"]', el).addEventListener('click', () =>
       Excel.download(`${title}_R${reiwa(Store.data.year)}.xlsx`, [{ name: title.slice(0, 31), rows: [head, ...body], widths: head.map(h => Math.max(6, String(h).length * 2 + 2)) }]));

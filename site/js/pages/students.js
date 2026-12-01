@@ -206,12 +206,18 @@ const StudentsPage = {
   bindGrades(root) {
     const el = $('[data-derived="grades"]', root); if (!el) return;
     const rows = this.GRADE_ROWS.map(([y]) => y);
-    el.addEventListener('input', e => {
-      const t = e.target; if (!t.dataset.gy) return;
-      t.value = toHalf(t.value).replace(/[^1-5]/g, '');
-      if (t.value) { const nx = t.closest('td').nextElementSibling?.querySelector('input'); if (nx) { nx.focus(); nx.select(); } }
+    const typed = t => {
+      const v = toHalf(t.value).replace(/[^1-5]/g, '');
+      t.value = v.slice(0, 1);
+      const next = c => c.closest('td').nextElementSibling?.querySelector('input');
+      let cur = t;
+      for (const ch of v.slice(1)) { const nx = next(cur); if (!nx) break; nx.value = ch; cur = nx; }
+      if (v) { const nx = next(cur); if (nx) { nx.focus(); nx.select(); } }
       this.updateGrades(root);
-    });
+    };
+    // 日本語入力の変換中に欄を書き換えると、同じ数字が2回入るので、確定してから処理する
+    el.addEventListener('input', e => { const t = e.target; if (t.dataset.gy && !e.isComposing) typed(t); });
+    el.addEventListener('compositionend', e => { const t = e.target; if (t.dataset.gy) setTimeout(() => { typed(t); this.showPoints(root); }, 0); });
     el.addEventListener('keydown', e => {
       const t = e.target; if (!t.dataset.gy) return;
       const cells = $$('[data-gy="' + t.dataset.gy + '"]', el), i = cells.indexOf(t);
@@ -353,6 +359,9 @@ const StudentsPage = {
         for (const k of ['no1', 'no2']) if (v[k] && !studentNo(v[k])) { UI.toast(`${k === 'no1' ? '1' : '2'}年番号は4桁の数字で入力してください`, 'warn'); return false; }
         const dup = Students.byNo(no);
         if (dup && dup !== existing) { UI.toast(`番号 ${no} は既に登録されています`, 'warn'); return false; }
+        const wrong = [...[1, 2, 3].flatMap(y => [['a' + y, `${y}年の欠席`, 0], ['l' + y, `${y}年の遅刻`, 0], ['e' + y, `${y}年の早退`, 0]]), ['mogi', '模試の順位', 1], ['council', '生徒会の期数', 0]]
+          .find(([k, , min]) => v[k] != null && !(Number.isInteger(v[k]) && v[k] >= min));
+        if (wrong) { UI.toast(`${wrong[1]}は、${wrong[2]}以上の整数で入力してください`, 'warn'); return false; }
         const s = existing || blankStudent();
         this.fromForm(v, s, this.gradesToObj(this.readGrades(root)));
         this.applyOwn(root, s);

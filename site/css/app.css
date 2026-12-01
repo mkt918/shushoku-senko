@@ -85,7 +85,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border-bottom: 1px solid var(--line);
 }
 /* 閲覧専用（共有データを見るだけ）：保存の操作は出さない */
-.view-only .top-actions { display: none; }
+.view-only .top-actions, .view-only #dataNew, .view-only #clearCache, .view-only #yearNext { display: none; }
 .file-info { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
 .file-label { font-size: 12px; color: var(--ink-3); }
 .file-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40vw; }
@@ -913,3 +913,39 @@ details.card-fold > .card { margin: 0 16px 14px; padding: 12px 0 0; }
 .r9 thead { display: table-header-group; }
 .r9 tr { page-break-inside: avoid; break-inside: avoid; }
 .r9-paper { padding: 4mm; width: 280mm; background: #fff; }
+
+/* ---------- 崩れの対策（2026-12-01 の点検） ---------- */
+/* 選考会議：長い氏名が隣の欄に重ならないようにする。受験先の列を狭くしすぎない */
+.slot-who .who { white-space: normal; max-width: 100%; }
+#selList th:nth-child(4), #selList td:nth-child(4) { min-width: 200px; }
+/* 2次の確認の印は、入りきらなければ折り返す（文字を切らない） */
+.chk-row { flex-wrap: wrap; }
+.chk-row .chk-chip { flex: 1 1 100px; overflow: visible; }
+.chk-row .chk-chip span { overflow: visible; }
+.link-btn { white-space: nowrap; }
+/* 中の表が広くても、枠そのものは広げない */
+.fs, .fs-cols > *, .ds-grid > * { min-width: 0; }
+/* 年度別の一覧（2段組み） */
+.ye-cols .ye-tbl { table-layout: fixed; }
+.ye-cols .ye-tbl .nm { white-space: normal; overflow-wrap: anywhere; }
+.ye-cols .ye-keep { break-inside: avoid; page-break-inside: avoid; }
+.ye-sec-open { break-after: avoid; }
+/* 印刷：表の下の注記だけが次のページに送られないようにする */
+.p-table + .p-note { break-before: avoid; page-break-before: avoid; }
+@media screen and (max-width: 860px) {
+  .table-wrap > .tbl:not(.tbl-sel) { width: max-content; min-width: 100%; }
+  .table-wrap > .tbl:not(.tbl-sel) td { max-width: 18em; }
+  .card:has(.p-table), .card:has(.mt-doc), .card:has(.ye-doc), .card:has(.sv-tbl) { overflow-x: auto; }
+  .card .p-page .p-table, .mt-screen .mt-doc, .f13-wrap .f13 { min-width: 620px; }
+  .ye-cols { column-count: 1; }
+  .ds-grid { grid-template-columns: minmax(0, 1fr); }
+  .ds-blocks { grid-template-columns: minmax(0, 1fr); }
+  .ds-blk { min-width: 0; overflow-x: auto; }
+  .seg { flex-wrap: wrap; height: auto; }
+  .seg > button { white-space: nowrap; flex: 0 0 auto; min-height: 34px; }
+}
+@media screen and (max-width: 600px) {
+  .sc-card, .sc-card.is-wait { grid-template-columns: minmax(0, 1fr); grid-template-areas: "id" "now" "exam" "res" "prev" "chk" "memo"; }
+  .sc-card.is-wait { grid-template-areas: "id" "now" "hint" "prev" "chk"; }
+  .sel-opts-body { position: static; min-width: 0; margin-top: 4px; }
+}

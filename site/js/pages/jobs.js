@@ -325,6 +325,10 @@ const Jobs = {
     const validate = root => {
       const v = Form.read(root, JOB_FIELDS);
       if (!v.company) { UI.toast('事業所名を入力してください', 'warn'); $('[data-k="company"]', root).focus(); return null; }
+      for (const f of JOB_FIELDS.filter(x => x.type === 'number')) {
+        const n = v[f.k], whole = f.k !== 'capital';
+        if (n != null && (n < 0 || (whole && !Number.isInteger(n)))) { UI.toast(`「${f.label}」は、0以上の${whole ? '整数' : '数'}で入力してください`, 'warn'); $(`[data-k="${f.k}"]`, root).focus(); return null; }
+      }
       return v;
     };
     const commit = v => {

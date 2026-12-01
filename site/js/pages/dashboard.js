@@ -44,6 +44,7 @@ Pages.register({
           <tr><th>男</th><th>女</th><th>計</th><th>男</th><th>女</th><th>計</th></tr></thead>
         <tbody>${depts.map(dp => line(dp, st.rows.filter(r => r.dept === dp))).join('')}</tbody>
         <tfoot>${line('合計', st.rows)}</tfoot></table></div>
+      ${(n => n ? `<p class="help">性別が未入力の ${n} 人は、男・女の欄に入らず、「計」にだけ入ります。</p>` : '')(st.rows.filter(r => r.s.gender !== '男' && r.s.gender !== '女').length)}
     </section>`;
   },
   /** いま必要な作業（上に出す）。件数があるものだけ */

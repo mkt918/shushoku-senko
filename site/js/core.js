@@ -323,7 +323,17 @@ function normalizeData(d) {
     const ref = defDept.find(x => x.major === dp.major) || {};
     return Object.assign({ report: ref.report || dp.major, stat: ref.stat || dp.name, statCode: ref.statCode || '' }, dp);
   });
-  ['jobs', 'students', 'applications'].forEach(k => { if (!Array.isArray(out[k])) out[k] = []; });
+  ['jobs', 'students', 'applications'].forEach(k => { out[k] = Array.isArray(out[k]) ? out[k].filter(x => x && typeof x === 'object') : []; });
+  out.year = Number.isInteger(Number(out.year)) && Number(out.year) >= 2000 ? Number(out.year) : currentNendo();
+  // 生徒・応募に足りない項目は、初期値で補う（評定の欄がないと、順位の計算で止まる）
+  out.students = out.students.map(s => {
+    const o = Object.assign(blankStudent(), s);
+    o.no3 = String(o.no3 ?? '');
+    o.grades = Object.assign({ y1: [], y2: [], y3: [] }, s.grades);
+    ['absent', 'late', 'early'].forEach(k => { if (!Array.isArray(o[k])) o[k] = [null, null, null]; });
+    return o;
+  });
+  out.applications = out.applications.map(a => Object.assign(blankApplication(a.studentId, a.jobId), a));
   out.tasks = out.tasks || {};
   if (!Array.isArray(out.imports)) out.imports = [];
   if (!Array.isArray(out.surveys)) out.surveys = [];
@@ -550,7 +560,7 @@ const Store = {
     this.emit();
   },
 
-  newFile(year) { this.replace(blankData(year)); this.dirty = true; this._writeAutosave(); this.emit(); },
+  newFile(year) { if (this.readOnly) { Share.reject(); return; } this.replace(blankData(year)); this.dirty = true; this._writeAutosave(); this.emit(); },
 
   async open() {
     if (this.readOnly) return false;

@@ -70,6 +70,8 @@ const SLIDE_CSS = `
 .sl-edit { flex: 1; min-width: 280px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 14px; }
 .sl-edit > summary { cursor: pointer; font-weight: 700; color: var(--accent); padding: 4px 0; }
 .sl-edit[open] > summary { margin-bottom: 8px; }
+@media screen and (max-width: 1260px) { .sl-row { flex-wrap: wrap; } }
+@media screen and (max-width: 720px) { .sl-thumb { zoom: .48; } .sl-edit { min-width: 0; flex-basis: 100%; } }
 .sl-edit .grid { grid-template-columns: 1fr; }
 .sl-thumb { position: relative; width: 640px; flex: none; height: 360px; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; cursor: pointer; background: #fff; }
 .sl-thumb:hover { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }

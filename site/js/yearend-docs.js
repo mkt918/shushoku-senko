@@ -22,7 +22,7 @@ const YE = {
   /* ---------- 学校斡旋就職先一覧 ---------- */
   workHtml() {
     const t = History.workTable(), o = History.opts(), FY = Store.data.year;
-    const body = t.groups.map(g => `<section class="ye-sec"><h3>${esc(g.label)}</h3><table class="ye-tbl"><thead><tr><th class="nm">会社名</th>${this.yh(t.years)}<th class="n">${esc(t.olderLabel)}</th></tr></thead><tbody>
+    const body = t.groups.map(g => `<section class="ye-sec ${g.rows.length <= 15 ? 'ye-keep' : ''}"><h3>${esc(g.label)}</h3><table class="ye-tbl"><thead><tr><th class="nm">会社名</th>${this.yh(t.years)}<th class="n">${esc(t.olderLabel)}</th></tr></thead><tbody>
       ${g.rows.map(x => `<tr><td class="nm">${esc(x.r.name)}</td>${this.yc(x, t.years)}<td class="n${x.older ? '' : ' z'}">${this.nz(x.older)}</td></tr>`).join('')}</tbody></table></section>`).join('');
     return `<div class="ye-doc">${this.head('年度別学校斡旋就職先一覧表', `${esc(Yr.long(FY))}版　／　${o.dropEmpty ? `過去${o.workRecent}年入社のない会社は載せていません　／　` : ''}業種は前年と違うことがあります`)}
       <div class="ye-cols">${body || '<p class="sub">データがありません。［過去の実績］で R7 の一覧を取り込むか、［進路決定］を入力してください。</p>'}</div>
@@ -34,9 +34,9 @@ const YE = {
     const t = History.senshuTable();
     const tbl = (rows, nameHead) => `<table class="ye-tbl"><thead><tr><th class="nm">${nameHead}</th>${this.yh(t.years)}</tr></thead><tbody>${rows.map(x => `<tr><td class="nm">${esc(x.r.name)}</td>${this.yc(x, t.years)}</tr>`).join('')}</tbody></table>`;
     return `<div class="ye-doc">${this.head('年度別専修・各種学校進学先一覧表', `${esc(Yr.long(Store.data.year))}版`)}
-      <div class="ye-cols"><section class="ye-sec"><h3>１．指定校推薦</h3>${tbl(t.shitei, '学校名')}</section>
+      <div class="ye-cols"><section class="ye-sec ${t.shitei.length <= 15 ? 'ye-keep' : ''}"><h3>１．指定校推薦</h3>${tbl(t.shitei, '学校名')}</section>
       <section class="ye-sec ye-sec-open"><h3>２．公募制推薦・総合型選抜・一般選抜</h3></section>
-      ${t.groups.map((g, i) => `<section class="ye-sec"><h3 class="sub">（${zen(String(i + 1))}）${esc(g.name)}</h3>${tbl(g.rows, '学校名')}</section>`).join('')}</div>${this.foot()}</div>`;
+      ${t.groups.map((g, i) => `<section class="ye-sec ${g.rows.length <= 15 ? 'ye-keep' : ''}"><h3 class="sub">（${zen(String(i + 1))}）${esc(g.name)}</h3>${tbl(g.rows, '学校名')}</section>`).join('')}</div>${this.foot()}</div>`;
   },
 
   /* ---------- 四大・短大の進学先一覧 ---------- */

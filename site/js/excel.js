@@ -113,6 +113,10 @@ const Excel = {
    parse(rows) → { items: [...], skipped: [{row, reason}] }
    apply(items) → { added, updated }
    ============================================================ */
+/** 0以上の数だけを読む（負の数は空欄）。countNum は整数だけ（小数は空欄） */
+const plusNum = v => { const n = num(v); return n != null && n >= 0 ? n : null; };
+const countNum = v => { const n = plusNum(v); return Number.isInteger(n) ? n : null; };
+
 /** 求人票の項目名（取り込み画面の「列の対応」に出す） */
 const COL_LABELS = {
   receiptNo: '受付番号', employment: '雇用形態', company: '事業所名（必須）', kana: 'フリガナ', zip: '郵便番号', address: '所在地',
@@ -259,6 +263,7 @@ const ImportTypes = {
     detect: rows => Excel.findHeader(rows, [/^就職順位$/]) >= 0 && Excel.findHeader(rows, [/^【1】求人票番号/]) >= 0,
     parse(rows) {
       const hi = Excel.findHeader(rows, [/^就職順位$/]);
+      if (hi < 0) throw new Error('「就職順位」の見出しが見つかりません。');
       const h = rows[hi].map(c => Excel.norm(c));
       const c = { no3: Excel.col(h, [/^番号$/]), gender: Excel.col(h, [/^性別/]), mogi: Excel.col(h, [/^模試/]) };
       if (c.no3 < 0) throw new Error('「番号」の列が見つかりません。');
@@ -335,6 +340,7 @@ const ImportTypes = {
     detect: rows => Excel.findHeader(rows, [/^[123]年評定/]) >= 0,
     parse(rows) {
       const hi = Excel.findHeader(rows, [/^[123]年評定/]);
+      if (hi < 0) throw new Error('「1年評定」などの見出しが見つかりません。');
       const h = rows[hi].map(c => Excel.norm(c));
       const c = {
         no1: Excel.col(h, [/^1年.*番号/]), no2: Excel.col(h, [/^2年.*番号/]), no3: Excel.col(h, NO3_PATTERNS),
@@ -358,9 +364,9 @@ const ImportTypes = {
         const g = {};
         for (const y of ['y1', 'y2', 'y3']) {
           const b = blocks[y];
-          g[y] = b ? r.slice(b[0], b[1]).map(num).filter(v => v != null && v >= 1 && v <= 5) : [];
+          g[y] = b ? r.slice(b[0], b[1]).map(num).filter(v => Number.isInteger(v) && v >= 1 && v <= 5) : [];
         }
-        const a3 = kind => [1, 2, 3].map(y => { const k = att(kind, y); return k >= 0 ? num(r[k]) : null; });
+        const a3 = kind => [1, 2, 3].map(y => { const k = att(kind, y); return k >= 0 ? countNum(r[k]) : null; });
         items.push({
           no3, no1: c.no1 >= 0 ? studentNo(r[c.no1]) : '', no2: c.no2 >= 0 ? studentNo(r[c.no2]) : '',
           name: c.name >= 0 ? String(r[c.name] ?? '').trim() : '', gender: c.gender >= 0 ? String(r[c.gender] ?? '').trim() : '',
@@ -413,6 +419,7 @@ const ImportTypes = {
     detect: rows => Excel.findHeader(rows, [/^進路希望$/]) >= 0,
     parse(rows) {
       const hi = Excel.findHeader(rows, [/^進路希望$/]);
+      if (hi < 0) throw new Error('「進路希望」の見出しが見つかりません。');
       const h = rows[hi].map(c => Excel.norm(c));
       const c = {
         no3: Excel.col(h, NO3_PATTERNS), name: Excel.col(h, [/^(氏名|名前)/]), course: Excel.col(h, [/^進路希望$/]),
@@ -467,6 +474,7 @@ const ImportTypes = {
     detect: rows => Excel.findHeader(rows, [/^(学校名|校名)$/]) >= 0 && Excel.findHeader(rows, [/^(受験)?方法$/]) >= 0,
     parse(rows) {
       const hi = Excel.findHeader(rows, [/^(学校名|校名)$/]);
+      if (hi < 0) throw new Error('「学校名」の見出しが見つかりません。');
       const h = rows[hi].map(c => Excel.norm(c));
       const c = { no3: Excel.col(h, [/^4?桁?番号$/, ...NO3_PATTERNS]), exam: Excel.col(h, [/^(受験)?方法$/]), level: Excel.col(h, [/^(校種|種別|区分)$/]),
         school: Excel.col(h, [/^(学校名|校名)$/]), faculty: Excel.col(h, [/^学部/]), dept: Excel.col(h, [/^学科/]),
@@ -503,6 +511,7 @@ const ImportTypes = {
     detect: rows => Excel.findHeader(rows, [/^会社名$/]) >= 0 && Excel.findHeader(rows, [/^(番号|学籍|4桁番号)$/]) >= 0,
     parse(rows) {
       const hi = Excel.findHeader(rows, [/^会社名$/]);
+      if (hi < 0) throw new Error('「会社名」の見出しが見つかりません。');
       const h = rows[hi].map(c => Excel.norm(c));
       const c = { no3: Excel.col(h, [/^4?桁?番号$/, ...NO3_PATTERNS]), kind: Excel.col(h, [/^(種別|区分)$/]), company: Excel.col(h, [/^会社名$/]), full: Excel.col(h, [/^正式/]),
         ind: Excel.col(h, [/^業種/]), occ: Excel.col(h, [/^職業分類/]), jobTitle: Excel.col(h, [/^職種$/]), status: Excel.col(h, [/^(状態|状況)$/]) };
@@ -556,8 +565,8 @@ const ImportTypes = {
         if (!Students.byNo(no3)) { skipped.push({ row: hi + i + 2, reason: `${no3}：名簿にない番号` }); return; }
         const it = { no3 };
         ['disc3', 'disc12', 'club3', 'captain', 'disability'].forEach(k => { if (c[k] >= 0) it[k] = Excel.truthy(r[c[k]]); });
-        if (c.council >= 0) it.council = num(r[c.council]) || 0;
-        if (c.mogi >= 0) it.mogi = num(r[c.mogi]);
+        if (c.council >= 0) it.council = countNum(r[c.council]) || 0;
+        if (c.mogi >= 0) it.mogi = countNum(r[c.mogi]) || null;
         if (c.group >= 0) it.group = String(r[c.group] ?? '').trim();
         items.push(it);
       });
@@ -614,7 +623,7 @@ const ImportTypes = {
     },
     parse(rows) {
       const hi = Excel.headerOr0(rows, [/^事業所名$/]);
-      const raw = rows[hi];
+      const raw = rows[hi] || [];
       const h = raw.map(c => Excel.norm(c));
       const c = {};
       const ov = Importer.colOverride || {};   // 取り込み画面で指定した列（-1＝使わない）
@@ -633,11 +642,11 @@ const ImportTypes = {
           jobNumber: g('jobNumber'), office: g('office'), workplace: g('workplace'), industryCode: g('industryCode'),
           occupationCode: g('occ5') || g('occ3'), dept: g('dept'), contact: g('contact'), tel: g('tel'),
           visitOk: g('visitOk'), visitInfo: g('visitInfo'),
-          employees: num(g('employees')), capital: num(g('capital')), salary: num(g('salary')), holidays: num(g('holidays')),
+          employees: countNum(g('employees')), capital: plusNum(g('capital')), salary: countNum(g('salary')), holidays: countNum(g('holidays')),
         };
         const rc = digits(g('receiptNo'));
         if (rc) it.receiptNo = rc;
-        const opens = ['open1', 'open2', 'open3'].map(k => num(g(k))).filter(v => v != null);
+        const opens = ['open1', 'open2', 'open3'].map(k => countNum(g(k))).filter(v => v != null);
         it.openings = opens.length ? opens.reduce((a, b) => a + b, 0) : null;
         // 就業場所が本校の県外か（住所の都道府県で判定。都道府県が書かれていない、または本校の県が未設定なら県内）
         const m = g('workAddress').match(/^(北海道|東京都|(?:京都|大阪)府|.{2,3}?県)/);
@@ -653,7 +662,7 @@ const ImportTypes = {
       const head = ['求人年度', '求人番号', '受付安定所', '事業所番号', 'インターネットへの公開', '事業所名 カナ', '事業所名', '郵便番号（所在地）', '住所（所在地）', 'アクセス（所在地）', '代表者名', '法人番号', 'ホームページ', '従業員数（企業全体）', '従業員数（就業場所）', '設立', '資本金', '事業内容', '会社の特長', '雇用形態', '職種', '仕事の内容', '郵便番号（就業場所）', '住所（就業場所）', 'アクセス（就業場所）', '求人数（通勤）', '求人数（住込）', '求人数（不問）', '必要な知識・技能等', '転勤の可能性', '入居可能住宅（単身用）', '入居可能住宅（世帯用）', '基本給', '月給（a+b+c）', '賞与有無（新卒）', '休日等', '年間休日数', '複数応募の受け入れ', '複数応募の日程', '職場見学の受け入れ', '職場見学の日程', '課係名・役職名（担当者）', '氏名（担当者）', '電話番号（担当者）', 'FAX（担当者）', 'Eメール（担当者）', '補足事項', '特記事項', '産業分類', '職業分類（3桁）', '職業分類（5桁）', '就業場所住所（市区町村）', '管理番号', '対象学科', 'エリア', '卒業生の入社実績', 'その他分類', '来校の有無', '二次募集の有無', '備考', '申し送り事項', '公開日時', '最終更新日時', '元ファイル名', '職業分類（ハローワーク）大分類', '職業分類（ハローワーク）中分類', '職業分類（ハローワーク）小分類', '職業分類（Handy）大分類', '職業分類（Handy）中分類', 'お気に入り登録数'];
       const row = o => head.map(h => o[h] ?? '');
       const ex = [
-        row({ '求人年度': 2027, '求人番号': '23110-10001', '受付安定所': '刈谷', '事業所番号': '2313-000001-1', 'インターネットへの公開': '可', '事業所名 カナ': 'テスト', '事業所名': '（例）テスト株式会社　本社工場', '郵便番号（所在地）': '480-0001', '住所（所在地）': '愛知県〇〇市△△町1-2', '従業員数（企業全体）': 250, '資本金': 5000, '事業内容': '自動車部品の製造', '雇用形態': '正社員', '職種': '製造スタッフ', '仕事の内容': '部品の組立・検査', '住所（就業場所）': '愛知県江南市', '求人数（通勤）': 2, '基本給': 210000, '年間休日数': 120, '職場見学の受け入れ': '可', '職場見学の日程': '8月中旬', '課係名・役職名（担当者）': '総務課', '氏名（担当者）': '担当 〇〇', '電話番号（担当者）': '0587-00-0000', '産業分類': '311', '職業分類（3桁）': '720', '職業分類（5桁）': '72-01', '就業場所住所（市区町村）': '江南市', '管理番号': '07010001', '対象学科': '全学科' }),
+        row({ '求人年度': 2027, '求人番号': '23110-10001', '受付安定所': '刈谷', '事業所番号': '2313-000001-1', 'インターネットへの公開': '可', '事業所名 カナ': 'テスト', '事業所名': '（例）テスト株式会社　本社工場', '郵便番号（所在地）': '000-0000', '住所（所在地）': '愛知県〇〇市△△町1-2', '従業員数（企業全体）': 250, '資本金': 5000, '事業内容': '自動車部品の製造', '雇用形態': '正社員', '職種': '製造スタッフ', '仕事の内容': '部品の組立・検査', '住所（就業場所）': '愛知県〇〇市', '求人数（通勤）': 2, '基本給': 210000, '年間休日数': 120, '職場見学の受け入れ': '可', '職場見学の日程': '8月中旬', '課係名・役職名（担当者）': '総務課', '氏名（担当者）': '担当 〇〇', '電話番号（担当者）': '000-000-0000', '産業分類': '311', '職業分類（3桁）': '720', '職業分類（5桁）': '72-01', '就業場所住所（市区町村）': '〇〇市', '管理番号': '07010001', '対象学科': '全学科' }),
         row({ '求人年度': 2027, '求人番号': '13040-20002', '受付安定所': '飯田橋', '事業所名': '（例）サンプル商事　株式会社', '事業所名 カナ': 'サンプル', '郵便番号（所在地）': '100-0001', '住所（所在地）': '東京都千代田区〇〇1-1', '従業員数（企業全体）': 40, '雇用形態': '正社員', '職種': '営業事務', '住所（就業場所）': '東京都千代田区', '求人数（通勤）': 1, '基本給': 190000, '年間休日数': 105, '産業分類': '521', '職業分類（3桁）': '351', '就業場所住所（市区町村）': '千代田区', '管理番号': '' }),
       ];
       Excel.template('取り込み用_求人票（Handyの形式）.xlsx', head, ex, [
@@ -699,7 +708,7 @@ const ImportTypes = {
     },
     parse(rows) {
       const hi = Excel.headerOr0(rows, [/^事業所名$/]);
-      const h = rows[hi].map(c => Excel.norm(c));
+      const h = (rows[hi] || []).map(c => Excel.norm(c));
       const c = {};
       const ov = Importer.colOverride || {};   // 取り込み画面で指定した列（-1＝使わない）
       for (const [k, ps] of Object.entries(this.map)) c[k] = ov[k] != null ? ov[k] : Excel.col(h, ps);
@@ -712,10 +721,10 @@ const ImportTypes = {
         for (const k of Object.keys(this.map)) {
           if (c[k] < 0 || k === 'inPref' || k === 'outPref') continue;
           const v = r[c[k]];
-          it[k] = numeric.includes(k) ? num(v) : (v == null ? '' : String(v).replace(/\r?\n/g, ' ').trim());
+          it[k] = numeric.includes(k) ? (k === 'capital' ? plusNum(v) : countNum(v)) : (v == null ? '' : String(v).replace(/\r?\n/g, ' ').trim());
         }
         // 現行形式：県内／県外（就業場所）の列に求人数が入っている
-        const inN = c.inPref >= 0 ? num(r[c.inPref]) : null, outN = c.outPref >= 0 ? num(r[c.outPref]) : null;
+        const inN = c.inPref >= 0 ? countNum(r[c.inPref]) : null, outN = c.outPref >= 0 ? countNum(r[c.outPref]) : null;
         if (c.inPref >= 0 || c.outPref >= 0) it.workArea = outN && !inN ? '県外' : '県内';   // 列があるときだけ
         if (it.openings == null && (inN || outN)) it.openings = inN || outN;
         if (it.receiptNo) it.receiptNo = digits(it.receiptNo).padStart(8, '0');
@@ -730,7 +739,7 @@ const ImportTypes = {
         '求人番号', '県内（就業場所）', '県外（就業場所）', '管内（職安）', '管外（職安）', '県外数', '応募・選考担当部署', '応募・選考担当者', '性別記号', '受理・受付', '県番', '産業', '職業', '従業員の\n規模\n1～6',
         '区分（追加）', '電話番号（追加）'];
       const ex = [
-        ['07010001', 1, '正社員', '（例）テスト株式会社　本社工場', 'テスト', '480-0001', '〇〇県〇〇市△△町1-2', 250, '製造スタッフ', 5000, '自動車部品の製造', '〇〇市', 210000, '311', '72-01', 120,
+        ['07010001', 1, '正社員', '（例）テスト株式会社　本社工場', 'テスト', '000-0000', '〇〇県〇〇市△△町1-2', 250, '製造スタッフ', 5000, '自動車部品の製造', '〇〇市', 210000, '311', '72-01', 120,
           '23110-10001', 2, '', 2, '', '', '総務課', '担当 〇〇', 4, '刈谷', 231, 'Ｅ', 'Ｌ', 3, '一般', '000-0000-0000'],
         ['07010002', 2, '正社員', '（例）サンプル商事　株式会社', 'サンプル', '100-0001', '東京都千代田区〇〇1-1', 40, '営業事務', 1000, '食品の卸売', '東京都千代田区', 190000, '521', '35-01', 105,
           '13040-20002', '', 1, '', '', 1, '人事部', '', 4, '飯田橋', 13, 'Ｉ', 'Ｆ', 2, '一般', '03-0000-0000'],

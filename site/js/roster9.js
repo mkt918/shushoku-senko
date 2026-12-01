@@ -50,7 +50,8 @@ const Roster9 = {
         route: hw.route || '学校', note: hw.note || '',
       });
     }
-    return { rows, grads, later: later.length, others };
+    const unknown = d.students.filter(s => (s.gender !== '男' && s.gender !== '女') || !Students.dept(s)).length;
+    return { rows, grads, later: later.length, others, unknown };
   },
   /** 空欄になっている欄（提出前の確認用） */
   missing(r) {
@@ -155,16 +156,21 @@ const Roster9 = {
     }
     const td = c => {
       const span = c.c2 - c.c1 + 1;
-      const shown = c.v === 0 && c.r1 < 9 && c.c1 !== this.colNo('BJ') ? '' : c.v == null ? '' : String(c.v);   // 様式は0を表示しない（決定者数は出す）
-      let size = c.sz * this.SCALE;
+      const shown = c.v === 0 && c.r1 < 9 && c.r1 !== 4 ? '' : c.v == null ? '' : String(c.v);   // 様式は0を表示しない（4行目の決定者数は出す）
+      let size = c.sz * this.SCALE, two = false;
       if (c.shrink && shown) {
-        const em = [...shown].reduce((t, ch) => t + (ch.charCodeAt(0) < 256 ? 0.55 : 1), 0);
-        const lines = c.wrap && em * size * 0.3528 > span * this.WIDTH_MM / this.COLS - 1 ? 2 : 1;
-        size = Math.max(4.5, Math.min(size, (span * this.WIDTH_MM / this.COLS - 1) * lines / (em * 0.3528)));
+        const em = [...shown].reduce((t, ch) => t + (ch.charCodeAt(0) < 256 ? 0.55 : 1), 0), w = span * this.WIDTH_MM / this.COLS - 1;
+        // 1行で小さくなりすぎる（長い氏名など）か、折り返しの欄は、2行にする
+        two = em * size * 0.3528 > w && (c.wrap || w / (em * 0.3528) < 5.5);
+        size = Math.max(4.5, Math.min(size, w * (two ? 1.9 : 1) / (em * 0.3528)));
+      }
+      if (shown.includes('\n')) {   // 2行の見出しは、1行が欄に収まる大きさにする（3〜4行に割れないように）
+        const longest = Math.max(...shown.split('\n').map(t => t.length));
+        size = Math.min(size, (span * this.WIDTH_MM / this.COLS - 1.9) / (longest * 0.3528));
       }
       const sides = ['left', 'right', 'top', 'bottom'].map((s, i) => border[c.b[i]] ? `border-${s}:${border[c.b[i]]};` : '').join('');
       const align = c.h === 'distributed' ? 'text-align:justify;text-align-last:justify;padding-left:1mm;padding-right:1mm;' : `text-align:${c.h};`;
-      const ws = c.wrap ? 'white-space:pre-line;overflow-wrap:anywhere;' : 'white-space:nowrap;';
+      const ws = c.wrap || two ? 'white-space:pre-line;overflow-wrap:anywhere;' : 'white-space:nowrap;';
       const va = { center: 'middle', top: 'top', bottom: 'bottom' }[c.va];
       return `<td colspan="${span}" rowspan="${c.r2 - c.r1 + 1}" style="${sides}${align}${ws}vertical-align:${va};font-size:${size.toFixed(2)}pt;${c.font === 'ＭＳ ゴシック' ? "font-family:'MS Gothic','ＭＳ ゴシック',monospace;" : ''}">${esc(shown)}</td>`;
     };
